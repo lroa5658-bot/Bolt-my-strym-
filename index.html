@@ -1,0 +1,9 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App de Avatar</title></head><body style="font-family:sans-serif;background:#171321;color:#fff;display:grid;place-items:center;height:100vh;margin:0"><p>Carregando o App de Avatar…</p><script>
+(async()=>{try{
+const counts=[2, 1, 1, 6, 7, 6, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+const jobs=[]; counts.forEach((c,i)=>{for(let k=0;k<c;k++)jobs.push(fetch('a'+i+'_'+k+'.txt').then(r=>r.text()))});
+const [tpl,...chunks]=await Promise.all([fetch('template.html').then(r=>r.text()),...jobs]);
+let html=tpl,idx=0; counts.forEach((c,i)=>{let a='';for(let k=0;k<c;k++)a+=chunks[idx++].trim();html=html.split('__ASSET_'+i+'__').join(a)});
+document.open();document.write(html);document.close();
+}catch(e){document.body.innerHTML='<p>Não consegui carregar. Atualize a página.</p>'}})();
+</script></body></html>
