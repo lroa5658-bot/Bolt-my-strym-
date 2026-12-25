@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Janela de Leandro · App de Avatar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#171321;color:#fff}main{max-width:980px;margin:auto;padding:20px}.tag{display:inline-block;background:#34294f;border:1px solid #6d5aa8;border-radius:999px;padding:5px 10px;font-size:.85rem}.card{background:#241c38;border:1px solid #463a68;border-radius:18px;padding:18px;margin:16px 0}input,textarea,button{font:inherit;border-radius:12px;padding:12px}input,textarea{width:100%;margin:7px 0 12px;border:1px solid #66558f;background:#120e1d;color:#fff}button{border:0;background:#7c5cff;color:#fff;font-weight:700;cursor:pointer;margin:4px}button.secondary{background:#3b3158}button.danger{background:#9b3348}.row{display:grid;grid-template-columns:220px 1fr;gap:18px}.photo{width:100%;max-height:320px;object-fit:contain;background:#0f0b18;border-radius:14px}.muted{color:#cfc6e8}.status{font-weight:800;color:#9ee6b8}@media(max-width:650px){.row{grid-template-columns:1fr}.photo{max-height:420px}}
+</style></head><body><main>
+<span class="tag">v114 · janela separada · 25/12</span>
+<h1>Janela de Leandro</h1>
+<p class="muted">Fila de fotos, etapas e aprovação. Este link é só seu.</p>
+<section class="card" id="loginBox">
+<h2>Entrar</h2><p id="loginStatus" role="status">Use a sua conta do aplicativo.</p>
+<form id="loginForm"><label>E-mail<input id="email" type="email" autocomplete="email" required></label>
+<label>Senha<input id="password" type="password" autocomplete="current-password" required></label>
+<button>Entrar na minha janela</button></form></section>
+<section id="adminBox" hidden>
+<p><strong id="who"></strong> <button class="secondary" id="refresh">Atualizar fila</button><button class="secondary" id="logout">Sair</button></p>
+<p id="adminStatus" role="status"></p><div id="list"></div>
+</section></main>
+<script>
+const SB_URL="https://uxtcbyjgrzznlultghgd.supabase.co";
+const SB_KEY="sb_publishable_woNf-WIU6euDpSWVwOvH8A_ZYbkRv83";
+const LS="avatarSupabaseSession";
+let session=null; try{session=JSON.parse(localStorage.getItem(LS)||"null")}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,method="GET",body=null,prefer=null){
+ const h={apikey:SB_KEY,"Content-Type":"application/json",Authorization:"Bearer "+(session?session.access_token:SB_KEY)};
+ if(prefer)h.Prefer=prefer;
+ const r=await fetch(SB_URL+path,{method,headers:h,body:body==null?undefined:JSON.stringify(body)});
+ const t=await r.text(); let d=null; try{d=t?JSON.parse(t):null}catch(e){}
+ return {status:r.status,data:d};
+}
+function saveSession(d){session={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600),user:{id:d.user.id,email:d.user.email||""}};localStorage.setItem(LS,JSON.stringify(session));}
+async function signedUrl(path){
+ const r=await api("/storage/v1/object/sign/avatar-photos/"+path,"POST",{expiresIn:3600});
+ if(r.status>=200&&r.status<300&&r.data&&r.data.signedURL)return /^(https?:|data:)/.test(r.data.signedURL)?r.data.signedURL:SB_URL+"/storage/v1"+r.data.signedURL;
+ return "";
+}
+async function checkAdmin(){
+ if(!session)return false;
+ const r=await api("/rest/v1/admin_users?select=user_id,email&user_id=eq."+encodeURIComponent(session.user.id));
+ return r.status>=200&&r.status<300&&Array.isArray(r.data)&&r.data.length>0;
+}
+const labels={aguardando:"Aguardando",em_criacao:"Em criação",aprovado:"Foto aprovada",refazer:"Mandar refazer",pronto:"Pronto"};
+async function load(){
+ $("adminStatus").textContent="Carregando a fila…";
+ const [req,prof]=await Promise.all([
+  api("/rest/v1/photo_requests?select=*&order=created_at.desc&limit=100"),
+  api("/rest/v1/profiles?select=id,display_name,body_type")
+ ]);
+ if(!(req.status>=200&&req.status<300)){ $("adminStatus").textContent="A fila ainda não está ligada no Supabase. Rode o SQL da v114 e atualize."; $("list").innerHTML=""; return; }
+ const profiles={}; (prof.data||[]).forEach(p=>profiles[p.id]=p);
+ if(!req.data.length){$("adminStatus").textContent="Nenhuma foto na fila ainda.";$("list").innerHTML="";return;}
+ $("adminStatus").textContent=req.data.length+" foto(s) na fila.";
+ $("list").innerHTML="";
+ for(const row of req.data){
+  const p=profiles[row.user_id]||{}; const url=await signedUrl(row.storage_path);
+  const card=document.createElement("article");card.className="card";
+  card.innerHTML=`<div class="row"><div>${url?`<img class="photo" src="${esc(url)}" alt="Foto enviada pelo usuário">`:`<div class="photo"></div>`}</div>
+  <div><h2>${esc(row.display_name||p.display_name||"Usuário")}</h2>
+  <p class="status">${esc(labels[row.status]||row.status)} · ${esc(row.stage||"")}</p>
+  <p>Tipo: ${esc(row.body_type||p.body_type||"")}<br>Enviada: ${esc(new Date(row.created_at).toLocaleString("pt-BR"))}<br>
+  Autorização: ${row.consent?"sim":"não"}${row.approved_at?`<br>Aprovada: ${esc(new Date(row.approved_at).toLocaleString("pt-BR"))}`:""}</p>
+  <label>Observação para o usuário<textarea id="note-${row.id}" rows="2">${esc(row.admin_note||"")}</textarea></label>
+  <button data-act="aprovado">Aprovar foto</button>
+  <button data-act="em_criacao" class="secondary">Em criação</button>
+  <button data-act="refazer" class="danger">Mandar refazer</button>
+  <button data-act="pronto" class="secondary">Avatar pronto</button>
+  </div></div>`;
+  card.querySelectorAll("button[data-act]").forEach(btn=>btn.onclick=async()=>{
+   const status=btn.dataset.act; const note=card.querySelector("textarea").value.trim();
+   const patch={status,stage:status==="aprovado"?"foto_aprovada":status==="em_criacao"?"criando_avatar":status==="refazer"?"nova_foto":status==="pronto"?"avatar_pronto":"foto_recebida",admin_note:note||null,updated_at:new Date().toISOString()};
+   if(status==="aprovado"||status==="em_criacao"||status==="pronto"){patch.approved_at=new Date().toISOString();patch.approved_by=session.user.id;}
+   btn.disabled=true;
+   const r=await api("/rest/v1/photo_requests?id=eq."+encodeURIComponent(row.id),"PATCH",patch,"return=representation");
+   if(r.status>=200&&r.status<300&&r.data&&r.data.length){$("adminStatus").textContent="Registrado: "+labels[status]+".";await load();}
+   else{$("adminStatus").textContent="Não consegui registrar agora.";btn.disabled=false;}
+  });
+  $("list").appendChild(card);
+ }
+}
+async function enter(){
+ if(!session)return;
+ if(!(await checkAdmin())){
+  $("loginStatus").textContent="Esta conta não é a conta administradora de Leandro.";
+  $("loginBox").hidden=false;$("adminBox").hidden=true;return;
+ }
+ $("loginBox").hidden=true;$("adminBox").hidden=false;
+ $("who").textContent="Você entrou como "+(session.user.email||"Leandro")+".";
+ await load();
+}
+$("loginForm").onsubmit=async e=>{e.preventDefault();$("loginStatus").textContent="Entrando…";
+ const r=await api("/auth/v1/token?grant_type=password","POST",{email:$("email").value.trim(),password:$("password").value});
+ if(r.status>=200&&r.status<300&&r.data&&r.data.access_token){saveSession(r.data);$("password").value="";await enter();}
+ else $("loginStatus").textContent="E-mail ou senha não conferem.";};
+$("refresh").onclick=load;
+$("logout").onclick=async()=>{await api("/auth/v1/logout","POST",{}).catch(()=>{});session=null;localStorage.removeItem(LS);location.reload();};
+enter();
+</script></body></html>
