@@ -804,7 +804,7 @@
             <div class="top-panel" id="panelInstrucoes" hidden role="region" aria-label="Instruções de uso">
               <p>Envie sua foto e veja o avatar 3D gerado dela. Ele fica em repouso — toque nele e, a cada toque, ele faz um movimento diferente e volta ao repouso.</p>
               <p>Toque num nicho do armário atrás dele: abre a caixinha pedindo um objeto, ele caminha até quase a ponta do armário e fica parado ali no canto, em repouso e com as duas mãos abaixadas, enquanto a caixinha estiver aberta — só volta para o meio quando você fechar a caixinha. Se o nicho já tiver um objeto, a caixinha pergunta “Quer a ação com esse objeto?”: confirmando, ele pega o objeto, vai para o centro do palco e faz a ação conforme o objeto — com a lata de Monster, ele vira a lata e bebe.</p>
-              <p>No <strong>masculino</strong>, o cenário muda: o armário fica só do lado esquerdo, com duas colunas de três gôndolas (a lata de Monster fica ali), e o <strong>carro azul conversível</strong> fica atrás, do outro lado. Toque no carro: primeiro o avatar anda para a frente do palco, depois o carro sai do lugar, vem por trás dele rolando e para atrás dele, abre a porta do motorista dobrando no vinco da porta e o avatar caminha até a porta, senta de lado, coloca um pé de cada vez para dentro e senta no banco do motorista, com as mãos no volante. Aí o carro <strong>sai de frente, dá uma volta completa no cenário</strong> — passa na frente do palco, sobe pelo lado, volta por trás — e <strong>para exatamente onde o avatar entrou</strong>. A porta abre de novo, ele desce um pé de cada vez, espera na frente enquanto o carro volta para trás e só então volta ao centro. No feminino, o cenário continua como estava, com o armário inteiro.</p>
+              <p>No <strong>masculino</strong>, o cenário muda: o armário fica só do lado esquerdo, com duas colunas de três gôndolas (a lata de Monster fica ali), e o <strong>carro azul conversível</strong> fica atrás, do outro lado. Toque no carro: primeiro o avatar anda para a frente do palco, depois o carro sai do lugar, vem por trás dele rolando e para atrás dele, abre a porta do motorista dobrando no vinco da porta e o avatar caminha até a porta, senta de lado, coloca um pé de cada vez para dentro e senta no banco do motorista, com as mãos no volante. Aí o carro <strong>sai de frente, dá uma volta completa no cenário</strong> — passa na frente do palco, sobe pelo lado, volta por trás — e <strong>para exatamente onde o avatar entrou</strong>. A porta abre de novo, ele desce um pé de cada vez, espera na frente enquanto o carro volta para trás e só então volta ao centro. No feminino, o armário tem o mesmo tamanho do masculino, com duas colunas de três nichos, e o fundo fica livre para o cenário.</p>
               <p>E conversa com você na caixinha embaixo do palco: escreva e toque em <strong>Enviar</strong>, ou toque no <strong>botão de microfone</strong> para mandar um áudio — ele responde falando também, agora com a IA grátis conectada: na conversa ele entende o que você escreveu ou falou no microfone e responde com a voz do aplicativo — Alex para ele e Dora para ela, a mesma voz para todos os usuários, mexendo a boca; nas tarefas e frases prontas (anotar, movimentos, carro), continua a gravação da voz aprovada do tipo de corpo escolhido. Se a IA estiver indisponível ou no limite, ele responde com as respostas locais de reserva. Escreva ou fale “teste de voz” para conferir a voz Alex ou Dora. Ao tocar em <strong>Masculino</strong> ou <strong>Feminino</strong> em <strong>Tipo de corpo</strong>, o avatar se apresenta com a voz aprovada gravada dele ou dela. É só esse botão e um toque só: nesta tela ele abre direto o gravador do próprio aparelho (igual ao anexo de áudio do WhatsApp/e-mail); você grava, confirma e o áudio entra na conversa. No navegador, onde o microfone da página é liberado, ele escuta e entende a fala aqui dentro, escrevendo na caixinha enquanto você fala — parou de falar, ele envia sozinho. Nesse caminho do gravador ele ainda não entende a fala do áudio; para ele responder ao conteúdo, escreva também o que você falou. Óculos e fone ficam guardados em <strong>Minha biblioteca</strong> e você liga e desliga nos botões na lateral do palco ou lá na biblioteca; o celular ele tira sozinho quando você começa a digitar ou falar. As tarefas que você planejar com ele e os avatares que você baixar também ficam guardados em <strong>Minha biblioteca</strong>, aqui em cima. Em <strong>Minha conta</strong> você cria sua conta ou entra nela: primeiro a conta, com o seu nome e a escolha entre <strong>masculino</strong> e <strong>feminino</strong>. Esse tipo fica <strong>travado na conta</strong> — se você escolher feminino, o masculino não habilita mais para você (e vice-versa); só os avatares e acessórios do tipo escolhido ficam disponíveis. Suas tarefas também ficam guardadas online.</p>
             </div>
 
@@ -5805,7 +5805,7 @@
         maleRoomGroup = buildMaleRoom();
         scene.add(maleRoomGroup);
 
-        wardrobeFeminino = buildWardrobe({ name: "armario-curvo-feminino" });
+        wardrobeFeminino = buildWardrobe({ name: "armario-reduzido-feminino", cols: [2, 3], bounds: [0.55, 1.50, 2.45, 3.42], position: [-0.48, 0] });
         /* v92 (pedido do Leandro, 2026-12-21, marcado de verde na
            foto dele): o armário reduzido do masculino vai mais
            para o lado esquerdo da tela, abrindo o meio do palco
@@ -9621,7 +9621,7 @@
       function moveMonsterCanToScenario() {
         if (!monsterWrap) return;
         var fem = scenarioBody === "feminino";
-        var target = fem ? scenarioSlot(wardrobeFeminino, 6, 2)
+        var target = fem ? scenarioSlot(wardrobeFeminino, 3, 1)
                          : scenarioSlot(wardrobeMasculino, 3, 1);
         if (!target || monsterSlotAtual === target) return;
         if (target.objectName && target.objectName !== "Lata de Monster") return;
@@ -9630,7 +9630,7 @@
           monsterSlotAtual.objectName = "";
         }
         target.holder.add(monsterWrap);
-        monsterWrap.rotation.y = fem ? 0.77 : -0.23;
+        monsterWrap.rotation.y = -0.23;
         target.objectName = "Lata de Monster";
         monsterSlotAtual = target;
         if (selectedSlot === target) refreshNichePanel();
