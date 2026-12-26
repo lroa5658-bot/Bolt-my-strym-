@@ -4,9 +4,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#171321;color:#fff}main{max-width:980px;margin:auto;padding:20px}.tag{display:inline-block;background:#34294f;border:1px solid #6d5aa8;border-radius:999px;padding:5px 10px;font-size:.85rem}.card{background:#241c38;border:1px solid #463a68;border-radius:18px;padding:18px;margin:16px 0}input,textarea,button{font:inherit;border-radius:12px;padding:12px}input,textarea{width:100%;margin:7px 0 12px;border:1px solid #66558f;background:#120e1d;color:#fff}button{border:0;background:#7c5cff;color:#fff;font-weight:700;cursor:pointer;margin:4px}button.secondary{background:#3b3158}button.danger{background:#9b3348}.row{display:grid;grid-template-columns:220px 1fr;gap:18px}.photo{width:100%;max-height:320px;object-fit:contain;background:#0f0b18;border-radius:14px}.muted{color:#cfc6e8}.status{font-weight:800;color:#9ee6b8}@media(max-width:650px){.row{grid-template-columns:1fr}.photo{max-height:420px}}
 </style></head><body><main>
-<span class="tag">v115 · janela separada · 26/12</span>
+<span class="tag">v117 · janela separada · 26/12</span>
 <h1>Janela de Leandro</h1>
-<p class="muted">Fila de fotos, etapas e aprovação. Este link é só seu.</p>
+<p class="muted">Fila de fotos, suporte, etapas e aprovação. Este link é só seu.</p>
 <section class="card" id="loginBox">
 <h2>Entrar</h2><p id="loginStatus" role="status">Use a sua conta do aplicativo.</p>
 <form id="loginForm"><label>E-mail<input id="email" type="email" autocomplete="email" required></label>
@@ -14,7 +14,7 @@
 <button>Entrar na minha janela</button></form></section>
 <section id="adminBox" hidden>
 <p><strong id="who"></strong> <button class="secondary" id="refresh">Atualizar fila</button><button class="secondary" id="logout">Sair</button></p>
-<p id="adminStatus" role="status"></p><div id="list"></div>
+<p id="adminStatus" role="status"></p><h2>Suporte</h2><p id="supportStatus" role="status"></p><div id="supportList"></div><h2>Fila de fotos</h2><div id="list"></div>
 </section></main>
 <script>
 const SB_URL="https://uxtcbyjgrzznlultghgd.supabase.co";
@@ -79,6 +79,37 @@ async function load(){
   $("list").appendChild(card);
  }
 }
+
+const supportLabels={novo:"Novo",respondido:"Respondido",resolvido:"Resolvido"};
+async function loadSupport(){
+ const box=$("supportList"), st=$("supportStatus"); if(!box)return;
+ st.textContent="Carregando o suporte…";
+ const r=await api("/rest/v1/support_messages?select=*&order=created_at.desc&limit=100");
+ if(!(r.status>=200&&r.status<300)){st.textContent="O suporte ainda não está ligado no Supabase. Rode o SQL da v117 e atualize.";box.innerHTML="";return;}
+ if(!r.data.length){st.textContent="Nenhuma mensagem de suporte ainda.";box.innerHTML="";return;}
+ st.textContent=r.data.length+" mensagem(ns) de suporte.";
+ box.innerHTML="";
+ for(const row of r.data){
+  const card=document.createElement("article");card.className="card";
+  card.innerHTML=`<h3>${esc(row.display_name||"Usuário")}</h3>
+  <p class="status">${esc(supportLabels[row.status]||row.status)}</p>
+  <p>Conta: ${esc(row.user_email||"não informada")}<br>Nome da conta: ${esc(row.display_name||"não informado")}<br>Enviada: ${esc(new Date(row.created_at).toLocaleString("pt-BR"))}</p>
+  <p>${esc(row.message)}</p>
+  <label>Resposta para o usuário<textarea rows="3">${esc(row.admin_reply||"")}</textarea></label>
+  <button data-support="respondido">Responder</button>
+  <button data-support="resolvido" class="secondary">Marcar resolvido</button>`;
+  card.querySelectorAll("button[data-support]").forEach(btn=>btn.onclick=async()=>{
+   const status=btn.dataset.support; const reply=card.querySelector("textarea").value.trim();
+   if(status==="respondido"&&!reply){st.textContent="Escreva a resposta antes de enviar.";return;}
+   btn.disabled=true;
+   const patch={status,admin_reply:reply||null,replied_at:new Date().toISOString(),replied_by:session.user.id,updated_at:new Date().toISOString()};
+   const rr=await api("/rest/v1/support_messages?id=eq."+encodeURIComponent(row.id),"PATCH",patch,"return=representation");
+   if(rr.status>=200&&rr.status<300&&rr.data&&rr.data.length){st.textContent=status==="respondido"?"Resposta enviada ao usuário.":"Suporte marcado como resolvido.";await loadSupport();}
+   else{st.textContent="Não consegui registrar a resposta agora.";btn.disabled=false;}
+  });
+  box.appendChild(card);
+ }
+}
 async function enter(){
  if(!session)return;
  if(!(await checkAdmin())){
@@ -87,13 +118,13 @@ async function enter(){
  }
  $("loginBox").hidden=true;$("adminBox").hidden=false;
  $("who").textContent="Você entrou como "+(session.user.email||"Leandro")+".";
- await load();
+ await load(); await loadSupport();
 }
 $("loginForm").onsubmit=async e=>{e.preventDefault();$("loginStatus").textContent="Entrando…";
  const r=await api("/auth/v1/token?grant_type=password","POST",{email:$("email").value.trim(),password:$("password").value});
  if(r.status>=200&&r.status<300&&r.data&&r.data.access_token){saveSession(r.data);$("password").value="";await enter();}
  else $("loginStatus").textContent="E-mail ou senha não conferem.";};
-$("refresh").onclick=load;
+$("refresh").onclick=()=>{load();loadSupport();};
 $("logout").onclick=async()=>{await api("/auth/v1/logout","POST",{}).catch(()=>{});session=null;localStorage.removeItem(LS);location.reload();};
 enter();
 </script></body></html>
