@@ -11559,7 +11559,7 @@
               def.leve = urls[2] || urls[1] || ""; def.normal = urls[3] || "";
               def.gender = cfg.gender === "feminino" ? "feminino" : "masculino";
               def.poseSet = cfg.poseSet || (def.gender === "feminino" ? "fem" : "rt");
-              if (cfg.face) def.face = cfg.face; def.face.eyeStyle = 5; def.face.iris = [1, 0]; def.face.eyeA = { c: [0.5670, 0.5560], r: [1, 0], d: [0, 1], rad: [0.0110, 0.0065] }; def.face.eyeB = { c: [0.6310, 0.5560], r: [1, 0], d: [0, 1], rad: [0.0110, 0.0065] }; def.face.mouthA = { c: [0.5990, 0.5956], r: [1, 0], d: [0, 1], rad: [0.0130, 0.0055], clip: 0 }; def.face.bind = { eyeA: [-0.0218, -0.8830, 0.0135, 0.0090], eyeB: [0.0138, -0.8830, 0.0135, 0.0090], mouth: [-0.0040, -0.8435, 0.0110, 0.0055], zMin: 0.03 };
+              if (cfg.face) def.face = cfg.face; def.face.eyeStyle = 5; def.face.iris = [1, 0]; def.face.eyeA = { c: [0.5670, 0.5560], r: [1, 0], d: [0, 1], rad: [0.0110, 0.0065] }; def.face.eyeB = { c: [0.6310, 0.5560], r: [1, 0], d: [0, 1], rad: [0.0110, 0.0065] }; def.face.mouthA = { c: [0.5990, 0.5956], r: [1, 0], d: [0, 1], rad: [0.0130, 0.0055], clip: 0 }; def.face.mouthB = { c: [-10, -10], r: [1, 0], d: [0, -1], rad: [0.001, 0.001], clip: 0 }; def.face.bind = { eyeA: [-0.0218, -0.8830, 0.0135, 0.0090], eyeB: [0.0138, -0.8830, 0.0135, 0.0090], mouth: [-0.0040, -0.8435, 0.0110, 0.0055], zMin: 0.03 };
               if (cfg.accOff) def.accOff = cfg.accOff;
               if (cfg.accScale) def.accScale = cfg.accScale;
               delete glbStageTexPromises.proprio;
