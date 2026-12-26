@@ -4120,7 +4120,7 @@
         glbBuiltin = def;
         window.__currentBuiltinAvatar = id;
         window.__glbCustom = false;
-        if (def.gender === "masculino") lastMaleAvatarId = id;
+        if (def.gender === "masculino" && id !== "proprio") lastMaleAvatarId = id;
         /* Tipo de corpo, conjunto de acessórios e cor do celular
            acompanham quem entra no palco (troca pela biblioteca
            ou pelo Tipo de corpo, tanto faz). */
@@ -11688,7 +11688,7 @@
         /* Troca de conta: avatar do usuario anterior nao fica no
            palco do teste, e teste nao fica na conta do usuario. */
         if (sbTestAccount && window.__currentBuiltinAvatar === "proprio" && typeof loadBuiltinAvatar === "function") {
-          loadBuiltinAvatar(state.bodyType === "feminino" ? "feminino" : (typeof lastMaleAvatarId !== "undefined" ? lastMaleAvatarId : "novo"));
+          loadBuiltinAvatar(state.bodyType === "feminino" ? "feminino" : ((typeof lastMaleAvatarId !== "undefined" && lastMaleAvatarId !== "proprio") ? lastMaleAvatarId : "novo"));
         }
         if (!sbTestAccount && !window.__ownAvatarReady && typeof glbClearCurrentModel === "function") {
           glbClearCurrentModel();
